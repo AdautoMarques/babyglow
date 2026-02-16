@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum TriState {
+  YES
+  PARTIAL
+  NO
+}
+
+model Child {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+  logs      DayLog[]
+  events    Event[]
+}
+
+model DayLog {
+  id          String   @id @default(cuid())
+  childId     String
+  child       Child    @relation(fields: [childId], references: [id])
+  date        DateTime @db.Date
+  absent      Boolean  @default(false)
+
+  // MANHÃ
+  cafe        TriState @default(NO)
+  sonecaMMin  Int?     // 30 ou 40
+  almoco      TriState @default(NO)
+  cuidadosM   TriState @default(NO) // troca/banho
+  descansoMin Int?     // ~90 (1h30)
+
+  // TARDE
+  mamadeira   TriState @default(NO) // após descanso
+  cuidadosT1  TriState @default(NO)
+  jantar      TriState @default(NO)
+  sonecaTMin  Int?     // 30 ou 40
+  cuidadosT2  TriState @default(NO)
+  lanchinho   TriState @default(NO)
+
+  // ANOTAÇÕES (por enquanto)
+  cocoTotal   Int      @default(0)
+
+  notes       String?
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([childId, date])
+}
+
+model Event {
+  id        String   @id @default(cuid())
+  childId   String
+  child     Child    @relation(fields: [childId], references: [id])
+
+  title     String
+  startAt   DateTime
+  location  String?
+  notes     String?
+
+  // minutos antes (ex: [1440, 120] = 1 dia e 2h antes)
+  reminders Int[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
